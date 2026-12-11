@@ -1,0 +1,14 @@
+name = "discord-oidc"
+main = "worker.js"
+compatibility_date = "2022-12-24"
+
+# 公開先（workers.dev / カスタムドメイン）はデプロイ時に GitHub Actions が下の行を置き換えて決めます。
+# GitHub の Variables（または Secrets）に CUSTOM_DOMAIN があればそのドメインのみ、無ければ workers.dev で公開します。
+# __DEPLOY_TARGET__
+
+# 秘密ではない設定（Secrets は GitHub Actions がデプロイ時に登録します）
+[vars]
+# "true": Bot が参加しているサーバーのどれにも所属していないユーザーは Worker 側でログイン拒否
+REQUIRE_GUILD_MEMBERSHIP = "true"
+# 対象サーバーを限定したい場合はカンマ区切りで ID を指定。空なら Bot が参加している全サーバーが対象
+ALLOWED_GUILD_IDS = ""
