@@ -1,4 +1,5 @@
-name = "discord-oidc"
+# Worker 名はデプロイ時に GitHub Actions が Variables の WORKER_NAME（必須）で下の行を置き換えます。
+# __WORKER_NAME__
 main = "worker.js"
 compatibility_date = "2022-12-24"
 

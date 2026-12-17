@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 jobs:
-  # 必須の Secrets がそろっているかを確認する。
+  # 必須の Secrets と Variables（WORKER_NAME）がそろっているかを確認する。
   #   1 つも無い     → デプロイ用ジョブをスキップ（ワークフローは成功扱い）
   #   一部だけ無い   → 設定ミスとして失敗させる
   #   すべてある     → デプロイする
@@ -38,8 +38,9 @@ jobs:
           DISCORD_CLIENT_SECRET: ${{ secrets.DISCORD_CLIENT_SECRET }}
           DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
           REDIRECT_URL: ${{ secrets.REDIRECT_URL }}
+          WORKER_NAME: ${{ vars.WORKER_NAME || secrets.WORKER_NAME }}
         run: |
-          names="CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET DISCORD_TOKEN REDIRECT_URL"
+          names="CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DISCORD_CLIENT_ID DISCORD_CLIENT_SECRET DISCORD_TOKEN REDIRECT_URL WORKER_NAME"
           set_count=0
           missing=""
           for name in $names; do
@@ -55,7 +56,7 @@ jobs:
             echo "configured=false" >> "$GITHUB_OUTPUT"
           elif [ -n "$missing" ]; then
             for name in $missing; do
-              echo "::error::Secret $name is not set"
+              echo "::error::$name is not set"
             done
             exit 1
           else
@@ -81,11 +82,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # 公開先の決定。CUSTOM_DOMAIN（Variables を優先、無ければ Secrets）があればそのドメインのみで公開
-      - name: Configure deploy target
+      # Worker 名（WORKER_NAME、必須）と公開先の決定。
+      # CUSTOM_DOMAIN（Variables を優先、無ければ Secrets）があればそのドメインのみで公開
+      - name: Configure wrangler.toml
         env:
+          WORKER_NAME: ${{ vars.WORKER_NAME || secrets.WORKER_NAME }}
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN || secrets.CUSTOM_DOMAIN }}
-        run: node scripts/configure-deploy-target.mjs wrangler.toml
+        run: node scripts/configure-wrangler.mjs wrangler.toml
 
       # 署名鍵は Worker 側にまだ無いとき（初回）か、手動実行でローテーションを指定したときだけ生成する。
       # 生成した秘密鍵はランナーの一時ファイルにだけ書き、ログや GitHub には残さない。

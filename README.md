@@ -7,6 +7,7 @@
 - **Bot が参加しているサーバーのメンバーかどうか**で認証（非メンバーは Worker 側でログイン拒否）
 - ID トークンの署名鍵は KV ではなく Worker の Secret（`SIGNING_KEY`）に保存。初回デプロイ時に Actions が自動生成
 - PKCE（S256）必須。Access から届いた値を Discord に受け渡して照合させ、`/token` では Access の Client Secret も検証
+- Worker 名は GitHub の Variables の `WORKER_NAME`（必須）で指定
 - `CUSTOM_DOMAIN`（GitHub の Variables または Secrets）があればカスタムドメインのみで公開、無ければ workers.dev で公開
 - メンバーには `member_guilds`（所属しているサーバー ID の配列）と `roles:<サーバーID>`（ロール ID の配列）クレームを付与
 
@@ -31,6 +32,12 @@
 | `DISCORD_TOKEN` | Bot トークン |
 | `REDIRECT_URL` | `https://<TEAM>.cloudflareaccess.com/cdn-cgi/access/callback` |
 
+### Worker 名（必須）
+
+Settings → Secrets and variables → Actions（Environment を使う場合は production の画面）の **Variables** に `WORKER_NAME`（例：`discord-oidc`）を登録してください。英小文字・数字・ハイフンのみ、63 文字以内です。workers.dev で公開する場合の URL は `<WORKER_NAME>.<SUBDOMAIN>.workers.dev` になります。
+
+名前を変えると別の Worker として新しく作られ、署名鍵も新しく生成されます。古い Worker は自動では消えないので、不要ならダッシュボードから削除してください。
+
 ### カスタムドメイン（任意）
 
 Settings → Secrets and variables → Actions → **Variables** に `CUSTOM_DOMAIN`（例：`auth.example.com`）を登録すると、そのドメインだけで公開し、workers.dev とプレビュー URL は無効になります。値はホスト名のみ（`https://` やパスは不可）。ドメインは同じ Cloudflare アカウントで管理しているゾーンである必要があります。Variables に無ければ Secrets の `CUSTOM_DOMAIN` を使い、どちらも無ければ workers.dev で公開します。`wrangler.toml` に直接書く必要はありません。
@@ -53,7 +60,7 @@ Actions タブ → 「Deploy Worker」→ Run workflow で「署名鍵を新し�
 Zero Trust → Integrations → Identity providers → Add new → OpenID Connect
 
 - App ID / Client secret：Discord の Client ID / Client Secret
-以下の `<HOST>` は、カスタムドメインを使う場合はそのドメイン、使わない場合は `discord-oidc.<SUBDOMAIN>.workers.dev` です。
+以下の `<HOST>` は、カスタムドメインを使う場合はそのドメイン、使わない場合は `<WORKER_NAME>.<SUBDOMAIN>.workers.dev` です。
 
 - Auth URL：`https://<HOST>/authorize/email`
 - Token URL：`https://<HOST>/token`
